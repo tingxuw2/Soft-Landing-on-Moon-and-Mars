@@ -12,6 +12,9 @@ Commands (every step is resumable: finished runs and evaluations are skipped):
     python soft_landing.py video     --out OUT --run A3_windy_mars_s0 [--gravity -3.71 --wind 10 --episodes 3]
 
 Agents: A0 heuristic (evaluation only), A1 PPO, A2 PPO + penalty r - w*D, A3 PPO-Lagrangian.
+
+An episode ends as landed when the lander falls asleep (Gymnasium) or settles: both legs down, speed
+< 0.1 and spin < 0.1 for 30 steps. on_pad = came to rest on the centred, flat helipad (|x| <= 0.2).
 """
 
 import argparse
@@ -44,6 +47,11 @@ TURBULENCE = 1.5        # turbulence whenever wind > 0
 EARTH_GRAVITY = -10.0   # Gymnasium's default; its random start push is tuned for this gravity
 SCALE_START_PUSH = True # scale the start velocity by sqrt(g / -10), so lateral drift before touchdown
                         # is about the same at every gravity (fall time grows as 1/sqrt(|g|))
+SETTLE_STEPS = 30       # settle rule: the episode ends as landed once both legs touch and the lander stays
+SETTLE_SPEED = 0.1      # slower than SETTLE_SPEED (m/s) and spins slower than SETTLE_SPIN (rad/s) for
+SETTLE_SPIN = 0.1       # SETTLE_STEPS steps (0.6 s). Box2D sleep alone is not enough: any engine impulse
+                        # wakes the lander, so a noisy policy that touched down could run to the time limit
+PAD_HALF_WIDTH = 0.2    # the helipad (always centred, flat terrain) spans |x| <= 0.2 in observation units
 
 REGIMES = {
     "moon":       dict(gravity=-1.62, wind_power=0.0, turbulence_power=0.0, budget=1.0),
@@ -172,15 +180,22 @@ def damage_score(v_vertical, v_horizontal, tilt, v_safe=0.5, h_safe=1.0, theta_s
 
 
 class TouchdownDamage(gym.Wrapper):
-    """Score damage D at the first leg contact; a crash scores d_max. info['cost'] = D on the last step."""
+    """Score damage D at the first leg contact; a crash scores d_max. info['cost'] = D on the last step.
+
+    Also applies the settle rule: once both legs touch and speed and spin stay under SETTLE_SPEED and
+    SETTLE_SPIN for SETTLE_STEPS steps, the episode ends as landed (at rest), with the same +100 reward
+    that Gymnasium gives when the lander falls asleep. info['on_pad'] says whether it came to rest on the pad.
+    """
 
     def __init__(self, env, v_safe=0.5, h_safe=1.0, theta_safe=0.2, d_max=D_MAX):
         super().__init__(env)
         self.limits = dict(v_safe=v_safe, h_safe=h_safe, theta_safe=theta_safe, d_max=d_max)
         self.touchdown = None
+        self.calm_steps = 0
 
     def reset(self, *, seed=None, options=None):
         self.touchdown = None
+        self.calm_steps = 0
         return self.env.reset(seed=seed, options=options)
 
     def step(self, action):
@@ -192,17 +207,25 @@ class TouchdownDamage(gym.Wrapper):
             vx, vy, tilt = before
             self.touchdown = dict(v_vertical=vy, v_horizontal=vx, tilt=tilt,
                                   damage=damage_score(vy, vx, tilt, **self.limits))
+        both_legs = bool(base.legs[0].ground_contact and base.legs[1].ground_contact)
+        v = base.lander.linearVelocity
+        calm = both_legs and math.hypot(v.x, v.y) < SETTLE_SPEED and abs(base.lander.angularVelocity) < SETTLE_SPIN
+        self.calm_steps = self.calm_steps + 1 if calm else 0
+        settled = False
+        if not terminated and self.calm_steps >= SETTLE_STEPS:
+            terminated, truncated, settled = True, False, True
+            reward = 100.0
         info["cost"] = 0.0
         if terminated or truncated:
             off_screen = bool(abs(obs[0]) >= 1.0)
             crashed = bool(base.game_over or off_screen)
-            at_rest = bool(terminated and not base.lander.awake)
-            both_legs = bool(base.legs[0].ground_contact and base.legs[1].ground_contact)
+            at_rest = bool(terminated and not crashed and (settled or not base.lander.awake))
             td = self.touchdown or dict(v_vertical=np.nan, v_horizontal=np.nan, tilt=np.nan, damage=0.0)
             damage = self.limits["d_max"] if crashed else td["damage"]
             info.update(touchdown=self.touchdown is not None, crashed=crashed, off_screen=off_screen,
                         at_rest=at_rest, damage=damage, touchdown_damage=td["damage"],
                         v_vertical=td["v_vertical"], v_horizontal=td["v_horizontal"], tilt=td["tilt"],
+                        settled=settled, on_pad=bool(at_rest and both_legs and abs(obs[0]) <= PAD_HALF_WIDTH),
                         safe_landing=bool(both_legs and at_rest and not crashed and damage == 0.0))
             info["cost"] = damage
         return obs, reward, terminated, truncated, info
@@ -351,7 +374,7 @@ def train_ppo(env_fn, total_steps, agent_type="A1", w=0.0, cost_limit=COST_LIMIT
                     rollout_damage.append(info["damage"])
                     log.append({"step": step + t * n_env + i, "return": ep_ret[i], "length": ep_len[i],
                                 "crashed": info["crashed"], "off_screen": info["off_screen"],
-                                "safe_landing": info["safe_landing"], "damage": info["damage"],
+                                "safe_landing": info["safe_landing"], "on_pad": info["on_pad"], "damage": info["damage"],
                                 "fuel_used": info["fuel_used"], "out_of_fuel": info["out_of_fuel"],
                                 "lambda": lam})
                     ep_ret[i] = ep_len[i] = disc_ret[i] = 0
@@ -522,8 +545,8 @@ def evaluate_policy(agent, n_episodes, conditions, deterministic=False):
                 if term or trunc:
                     rows.append({**{k: cond[k] for k in ["gravity", "wind_power", "budget"]}, "episode": i,
                                  "return": total[i], "crashed": info["crashed"], "off_screen": info["off_screen"],
-                                 "safe_landing": info["safe_landing"], "damage": info["damage"],
-                                 "fuel_used": info["fuel_used"], "out_of_fuel": info["out_of_fuel"],
+                                 "safe_landing": info["safe_landing"], "on_pad": info["on_pad"],
+                                 "damage": info["damage"], "fuel_used": info["fuel_used"], "out_of_fuel": info["out_of_fuel"],
                                  "truncated": trunc, "down_speed": -info["v_vertical"]})
                 else:
                     still.append(i)
@@ -615,7 +638,9 @@ def cmd_summarize(args):
     ep["agent"], ep["regime"], ep["seed"] = [m[0] for m in meta], [m[1] for m in meta], [m[2] for m in meta]
 
     keys = ["agent", "regime", "seed", "gravity", "wind_power", "budget"]
-    by_cond = ep.groupby(keys).agg(safe_landing=("safe_landing", "mean"), crash=("crashed", "mean"),
+    if "on_pad" not in ep:  # evaluations made before the on-pad metric existed
+        ep["on_pad"] = np.nan
+    by_cond = ep.groupby(keys).agg(safe_landing=("safe_landing", "mean"), on_pad=("on_pad", "mean"), crash=("crashed", "mean"),
                                    off_screen=("off_screen", "mean"), damage=("damage", "mean"),
                                    fuel_used=("fuel_used", "mean"), fuel_out=("out_of_fuel", "mean"),
                                    timeout=("truncated", "mean"),
@@ -624,7 +649,7 @@ def cmd_summarize(args):
     by_cond["out_of_range"] = (by_cond.gravity < -4.5) | (by_cond.wind_power > 12)
     by_cond.to_csv(res / "by_condition.csv", index=False)
 
-    metrics = ["safe_landing", "crash", "damage", "fuel_used", "fuel_out", "timeout", "meets_limit"]
+    metrics = ["safe_landing", "on_pad", "crash", "damage", "fuel_used", "fuel_out", "timeout", "meets_limit"]
     rows = []
     for (agent, regime), g in by_cond.groupby(["agent", "regime"]):
         for subset, gg in [("all", g), ("in_range", g[~g.out_of_range]), ("out_of_range", g[g.out_of_range])]:
@@ -638,7 +663,7 @@ def cmd_summarize(args):
     summary.to_csv(res / "summary.csv", index=False)
     pd.set_option("display.width", 200)
     print(summary[summary.conditions == "all"][["agent", "regime", "seeds", "safe_landing_iqm", "safe_landing_lo",
-                                                 "safe_landing_hi", "crash_iqm", "damage_iqm", "fuel_used_iqm",
+                                                 "safe_landing_hi", "on_pad_iqm", "crash_iqm", "damage_iqm", "fuel_used_iqm",
                                                  "timeout_iqm", "meets_limit_iqm"]].round(3).to_string(index=False))
 
     agents = sorted(summary.agent.unique())
