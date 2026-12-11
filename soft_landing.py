@@ -41,6 +41,9 @@ FUEL_CAPACITY = 170.0   # a careful 1 m/s descent fits even at gravity -4.5, win
 DAMAGE_LIMITS = dict(v_safe=0.5, h_safe=1.0, theta_safe=0.2, d_max=D_MAX)
 COST_LIMIT = 1.8        # A3 damage limit d: 5% of D_MAX, i.e. at most 5% crashes if there is no other damage
 TURBULENCE = 1.5        # turbulence whenever wind > 0
+EARTH_GRAVITY = -10.0   # Gymnasium's default; its random start push is tuned for this gravity
+SCALE_START_PUSH = True # scale the start velocity by sqrt(g / -10), so lateral drift before touchdown
+                        # is about the same at every gravity (fall time grows as 1/sqrt(|g|))
 
 REGIMES = {
     "moon":       dict(gravity=-1.62, wind_power=0.0, turbulence_power=0.0, budget=1.0),
@@ -88,8 +91,25 @@ class PlanetaryPhysics(gym.Wrapper):
         base.enable_wind = wind > 0
         self.physics = {"gravity": g, "wind_power": wind, "turbulence_power": turb if wind > 0 else 0.0}
         obs, info = self.env.reset(seed=seed, options=options)
+        if SCALE_START_PUSH:
+            obs = self._scale_start_push(obs, math.sqrt(min(1.0, g / EARTH_GRAVITY)))
         info["physics"] = dict(self.physics)
         return obs, info
+
+    def _scale_start_push(self, obs, k):
+        """Scale the lander's (and legs') start velocity by k and keep the observation and the reward
+        shaping consistent with it, so the first step gets no spurious shaping reward."""
+        base = self.env.unwrapped
+        for body in [base.lander] + base.legs:
+            v = body.linearVelocity
+            body.linearVelocity = (v.x * k, v.y * k)
+        obs = np.array(obs, dtype=np.float32)
+        speed_before = math.hypot(obs[2], obs[3])
+        obs[2] *= k
+        obs[3] *= k
+        if base.prev_shaping is not None:
+            base.prev_shaping += 100.0 * (speed_before - math.hypot(obs[2], obs[3]))
+        return obs
 
 
 def engine_power(action):
@@ -435,7 +455,8 @@ def _train_job(job):
                            cost_limit=cost_limit, seed=seed, verbose=True)
     tmp = path.with_suffix(".tmp.pt")
     save_agent(agent, log, tmp, {"agent": agent_type, "w": w, "regime": regime, "seed": seed, "steps": steps,
-                                 "cost_limit": cost_limit, "config": PPO_CONFIG})
+                                 "cost_limit": cost_limit, "scale_start_push": SCALE_START_PUSH,
+                                 "config": PPO_CONFIG})
     os.replace(tmp, path)
     os.replace(str(tmp).replace(".pt", "_log.csv"), str(path).replace(".pt", "_log.csv"))
     minutes = (time.time() - t0) / 60
