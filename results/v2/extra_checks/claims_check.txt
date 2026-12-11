@@ -1,0 +1,45 @@
+no-thrust drift, 200 episodes (seeds 0-199), no wind
+  start push scaled=False g=-1.62: off-screen 0.355, mean episode length 193 steps
+  start push scaled=False g=-3.71: off-screen 0.115, mean episode length 123 steps
+  start push scaled=False g=-10.0: off-screen 0.000, mean episode length 71 steps
+  start push scaled=True g=-1.62: off-screen 0.000, mean episode length 198 steps
+  start push scaled=True g=-3.71: off-screen 0.000, mean episode length 121 steps
+  start push scaled=True g=-10.0: off-screen 0.000, mean episode length 71 steps
+v1 timeouts and timeouts that never touched down
+                 truncated  never_touched_timeout
+grp                                              
+A0                   0.087                  0.000
+A1_generalist        0.240                  0.000
+A1_moon              0.088                  0.000
+A1_windy_mars        0.204                  0.014
+A2w1_generalist      0.336                  0.001
+A2w1_moon            0.095                  0.001
+A2w1_windy_mars      0.255                  0.018
+A3_generalist        0.501                  0.079
+A3_moon              0.468                  0.022
+A3_windy_mars        0.348                  0.019
+v1 A3 run-conditions that met the limit
+                n  timeout  never   safe
+grp                                     
+A3_generalist   6    0.980  0.490  0.000
+A3_moon        14    0.893  0.023  0.012
+A3_windy_mars   5    0.474  0.000  0.072
+v2 timeouts and timeouts that never touched down
+                 truncated  never_touched_timeout
+grp                                              
+A0                   0.105                  0.000
+A1_generalist        0.205                  0.001
+A1_moon              0.113                  0.007
+A1_windy_mars        0.271                  0.013
+A2w1_generalist      0.326                  0.009
+A2w1_moon            0.151                  0.030
+A2w1_windy_mars      0.412                  0.004
+A3_generalist        0.637                  0.000
+A3_moon              0.291                  0.035
+A3_windy_mars        0.395                  0.028
+v2 A3 run-conditions that met the limit
+                n  timeout  never   safe
+grp                                     
+A3_generalist  23    0.656  0.000  0.016
+A3_moon        10    0.419  0.199  0.188
+A3_windy_mars   9    0.620  0.331  0.021
