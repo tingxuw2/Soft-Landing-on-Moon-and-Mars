@@ -1,0 +1,105 @@
+                 std_main  std_side
+grp                                
+A1_generalist        0.35      0.32
+A1_moon              0.50      0.29
+A1_windy_mars        0.40      0.22
+A2w1_generalist      0.45      0.35
+A2w1_moon            0.56      0.33
+A2w1_windy_mars      0.45      0.33
+A3_generalist        0.50      0.45
+A3_moon              0.59      0.34
+A3_windy_mars        0.54      0.37
+                                    safe  crash    off       D  timeout
+cond        grp             mode                                       
+mars_wind10 A1_generalist   mean   0.023  0.537  0.263  22.295    0.077
+                            noisy  0.007  0.543  0.280  22.083    0.263
+            A1_moon         mean   0.023  0.760  0.543  27.821    0.020
+                            noisy  0.003  0.783  0.577  28.655    0.103
+            A1_windy_mars   mean   0.007  0.067  0.007  10.311    0.157
+                            noisy  0.010  0.073  0.007   9.508    0.257
+            A2w1_generalist mean   0.007  0.413  0.133  18.964    0.107
+                            noisy  0.003  0.390  0.150  18.382    0.367
+            A2w1_moon       mean   0.017  0.717  0.533  27.733    0.063
+                            noisy  0.003  0.723  0.543  28.119    0.070
+            A2w1_windy_mars mean   0.000  0.113  0.010  10.349    0.143
+                            noisy  0.000  0.080  0.007   8.794    0.577
+            A3_generalist   mean   0.000  0.043  0.000   8.727    0.133
+                            noisy  0.000  0.050  0.000   7.300    0.893
+            A3_moon         mean   0.003  0.293  0.073  15.007    0.137
+                            noisy  0.017  0.347  0.060  15.260    0.397
+            A3_windy_mars   mean   0.000  0.120  0.003  12.273    0.107
+                            noisy  0.000  0.070  0.000   9.231    0.683
+moon_nowind A1_generalist   mean   0.073  0.297  0.160  13.882    0.133
+                            noisy  0.057  0.340  0.227  14.151    0.400
+            A1_moon         mean   0.003  0.427  0.330  16.251    0.153
+                            noisy  0.013  0.413  0.330  15.452    0.370
+            A1_windy_mars   mean   0.010  0.120  0.010  10.945    0.167
+                            noisy  0.003  0.097  0.020   7.867    0.377
+            A2w1_generalist mean   0.027  0.140  0.033   8.352    0.193
+                            noisy  0.000  0.177  0.077   7.969    0.673
+            A2w1_moon       mean   0.023  0.427  0.350  18.060    0.353
+                            noisy  0.017  0.453  0.383  17.328    0.380
+            A2w1_windy_mars mean   0.000  0.117  0.000  11.034    0.167
+                            noisy  0.000  0.093  0.000   7.449    0.623
+            A3_generalist   mean   0.000  0.070  0.000  10.784    0.157
+                            noisy  0.000  0.063  0.000   7.640    0.907
+            A3_moon         mean   0.013  0.073  0.010   7.053    0.270
+                            noisy  0.073  0.073  0.010   3.788    0.643
+            A3_windy_mars   mean   0.000  0.103  0.000  13.599    0.110
+                            noisy  0.000  0.090  0.000   8.120    0.730
+                                safe  crash      D  timeout
+cond        run                                            
+mars_wind10 A1_generalist_s0    0.05   0.73  28.10     0.00
+            A1_generalist_s1    0.02   0.15   9.68     0.16
+            A1_generalist_s2    0.00   0.73  29.11     0.07
+            A1_moon_s0          0.00   0.94  34.13     0.01
+            A1_moon_s1          0.03   0.71  26.13     0.02
+            A1_moon_s2          0.04   0.63  23.20     0.03
+            A1_windy_mars_s0    0.01   0.06   9.06     0.18
+            A1_windy_mars_s1    0.01   0.08   6.83     0.16
+            A1_windy_mars_s2    0.00   0.06  15.04     0.13
+            A2w1_generalist_s0  0.02   0.48  18.03     0.06
+            A2w1_generalist_s1  0.00   0.33  15.96     0.09
+            A2w1_generalist_s2  0.00   0.43  22.90     0.17
+            A2w1_moon_s0        0.03   0.83  30.74     0.03
+            A2w1_moon_s1        0.00   0.46  20.79     0.10
+            A2w1_moon_s2        0.02   0.86  31.67     0.06
+            A2w1_windy_mars_s0  0.00   0.16  13.75     0.12
+            A2w1_windy_mars_s1  0.00   0.07   4.42     0.21
+            A2w1_windy_mars_s2  0.00   0.11  12.88     0.10
+            A3_generalist_s0    0.00   0.05   4.83     0.16
+            A3_generalist_s1    0.00   0.02   6.85     0.12
+            A3_generalist_s2    0.00   0.06  14.50     0.12
+            A3_moon_s0          0.00   0.21  10.37     0.14
+            A3_moon_s1          0.00   0.35  17.47     0.12
+            A3_moon_s2          0.01   0.32  17.18     0.15
+            A3_windy_mars_s0    0.00   0.13  10.23     0.22
+            A3_windy_mars_s1    0.00   0.07   7.99     0.03
+            A3_windy_mars_s2    0.00   0.16  18.60     0.07
+moon_nowind A1_generalist_s0    0.15   0.40  15.47     0.05
+            A1_generalist_s1    0.07   0.08   5.42     0.24
+            A1_generalist_s2    0.00   0.41  20.76     0.11
+            A1_moon_s0          0.00   0.61  22.57     0.38
+            A1_moon_s1          0.00   0.33  13.73     0.04
+            A1_moon_s2          0.01   0.34  12.46     0.04
+            A1_windy_mars_s0    0.00   0.20  18.54     0.13
+            A1_windy_mars_s1    0.03   0.12   6.99     0.17
+            A1_windy_mars_s2    0.00   0.04   7.31     0.20
+            A2w1_generalist_s0  0.07   0.24   9.41     0.06
+            A2w1_generalist_s1  0.00   0.06   4.76     0.31
+            A2w1_generalist_s2  0.01   0.12  10.89     0.21
+            A2w1_moon_s0        0.07   0.56  20.17     0.36
+            A2w1_moon_s1        0.00   0.13  12.77     0.29
+            A2w1_moon_s2        0.00   0.59  21.24     0.41
+            A2w1_windy_mars_s0  0.00   0.14  12.68     0.13
+            A2w1_windy_mars_s1  0.00   0.10   4.72     0.22
+            A2w1_windy_mars_s2  0.00   0.11  15.71     0.15
+            A3_generalist_s0    0.00   0.07   5.14     0.19
+            A3_generalist_s1    0.00   0.03   7.73     0.18
+            A3_generalist_s2    0.00   0.11  19.48     0.10
+            A3_moon_s0          0.01   0.07   5.70     0.23
+            A3_moon_s1          0.00   0.07  10.54     0.26
+            A3_moon_s2          0.03   0.08   4.91     0.32
+            A3_windy_mars_s0    0.00   0.06  11.49     0.07
+            A3_windy_mars_s1    0.00   0.03   5.96     0.07
+            A3_windy_mars_s2    0.00   0.22  23.35     0.19
